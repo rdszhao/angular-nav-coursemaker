@@ -1,6 +1,6 @@
 // Reading and writing courses: the watch's point-list text and GPX files.
 
-import { simplify, spaced, roles, legs, watchReader, SMALL_MAX_POINTS } from "./geo.js";
+import { simplify, spaced, roles, legs, watchReader } from "./geo.js";
 
 // The data field's Course setting holds at most this many characters.
 export const SETTING_LIMIT = 16000;
@@ -22,7 +22,7 @@ export function snap(p) {
 
 // Everything the page shows about a course, from one reading of it: each point's role, the legs,
 // the length of the watch text, the problem that stops it going to the watch (or null), the number
-// of waypoints, and whether watches with little memory will thin it (a note, not a problem).
+// of waypoints, and whether the watch's limit of 99 waypoints makes it skip some (a note, not a problem).
 export function review(points) {
   const kept = spaced(points);
   const ls = legs(points, kept);
@@ -34,9 +34,9 @@ export function review(points) {
   } else if (chars > SETTING_LIMIT) {
     problem = `Too long for the watch setting (${chars.toLocaleString("en-US")} of 16,000 characters). Delete some points.`;
   }
-  const small = kept.length >= SMALL_MAX_POINTS ? spaced(points, SMALL_MAX_POINTS) : kept;
-  const smallWatchThins = small.length !== kept.length || small.some((i, k) => i !== kept[k]);
-  return { roles: roles(points, kept), legs: ls, chars, problem, waypoints: kept.length, smallWatchThins };
+  // what the watch would keep with no limit, to tell whether the limit made it skip any
+  const unlimited = spaced(points, Infinity).length;
+  return { roles: roles(points, kept), legs: ls, chars, problem, waypoints: kept.length, unlimited, watchThins: unlimited > kept.length };
 }
 
 // Why this course cannot go to the watch, or null when it can.

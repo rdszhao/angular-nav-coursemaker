@@ -2,7 +2,7 @@
 // the page is open, or travels in a share link's hash.
 
 import { toWatch, importGpx, review, snap } from "./format.js";
-import { SMALL_MAX_POINTS } from "./geo.js";
+import { MAX_POINTS } from "./geo.js";
 import { insertOnLine, reversed } from "./edit.js";
 import { courseToHash, courseFromHash, courseFromText } from "./share.js";
 import { formatDistance, toUnit, unitLabel, DEFAULT_UNIT } from "./units.js";
@@ -410,9 +410,9 @@ function render() {
   setText(el.foldSummary, ls.length ? `${toUnit(metres, unit).toFixed(2)} ${unitLabel(unit)} · ${legWord}`
     : pts.length ? `${pts.length} ${pts.length === 1 ? "point" : "points"}` : "No course yet");
 
-  el.smallNote.hidden = !rv.smallWatchThins;
-  if (rv.smallWatchThins) {
-    setText(el.smallNote, `This course has ${rv.waypoints} waypoints. Watches with little memory hold at most ${SMALL_MAX_POINTS}, so they will skip some of them.`);
+  el.smallNote.hidden = !rv.watchThins;
+  if (rv.watchThins) {
+    setText(el.smallNote, `This course has ${rv.unlimited} waypoints. The watch holds at most ${MAX_POINTS}, so it will skip some of them.`);
   }
 
   const problem = rv.problem;

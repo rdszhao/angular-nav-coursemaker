@@ -6,8 +6,7 @@
 const EARTH_R = 6371000;
 const SIMPLIFY_TOL_M = 25;
 const SPACING_M = 10;
-export const MAX_POINTS = 500;        // the watch thins the course at this many waypoints
-export const SMALL_MAX_POINTS = 150;  // ... or at this many on watches with little memory
+export const MAX_POINTS = 99;         // the watch thins the course at this many waypoints
 const RAD = Math.PI / 180;
 
 function flat(a, b) {
@@ -82,8 +81,7 @@ export function simplify(points, tolM = SIMPLIFY_TOL_M) {
 }
 
 // The watch's reading of a course, one point at a time: a point under the spacing (10 m) from the
-// previous kept one is skipped; at maxPoints kept points (500, or 150 on watches with little
-// memory) every other one is dropped and the spacing doubles; the last point is always added back
+// previous kept one is skipped; at maxPoints kept points (99) every other one is dropped and the spacing doubles; the last point is always added back
 // if it is over 1 m away. Distances are measured as Course.mc does: metres east and north of the
 // first point, east scaled by the cosine of the first point's latitude, stored as 32-bit floats.
 // add(lat, lon, item) feeds a point; done() gives the items of the kept points, in order. Only

@@ -189,11 +189,11 @@ async (page) => {
   await page.waitForTimeout(7000);
   R.warningStays = (await page.textContent('#status')).includes('Too long');
 
-  // over 150 waypoints: a note for small-memory watches; over 1,000 points: cut to the watch's waypoints
+  // over 99 waypoints: a note that the watch skips some; over 1,000 points: cut to the watch's waypoints
   await load(Array.from({ length: 200 }, (_, i) => [21.3, -157.8 + i * 0.0003]));
   R.smallNote = (await page.isVisible('#small-note')) && !(await page.isDisabled('#copy'));
   await load(Array.from({ length: 5000 }, (_, i) => [21.3 + (i % 2) * 0.0005, -157.9 + i * 0.0003]));
-  R.thinned = (await page.textContent('#import-note')).includes('more points than the watch') && (await marks()) <= 501;
+  R.thinned = (await page.textContent('#import-note')).includes('more points than the watch') && (await marks()) <= 100;
 
   // paste coordinates: a friend's watch text opens as the course; text with none says so in the menu
   await page.click('#open-courses');
