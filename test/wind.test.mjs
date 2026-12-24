@@ -78,24 +78,37 @@ test("Auto: the finest model that holds the course and the middle of the map", (
   assert.deepEqual(ids([21.28, -157.84], [21.27, -157.7]), ["wrf_oa", "wrf_mo", "wrf_hi", "best_match"]);
   assert.deepEqual(ids([21.09, -157.31], [21.28, -157.7]), ["wrf_mo", "wrf_hi", "best_match"], "the Ka'iwi Channel leaves the O'ahu grid");
   assert.deepEqual(ids([21.95, -159.35]), ["wrf_hi", "best_match"], "Kaua'i");
-  assert.deepEqual(ids([33.6, -118.4]), ["best_match"]);
+  const usa = ["gfs_hrrr", "ncep_nbm_conus", "best_match"];
+  assert.deepEqual(ids([33.6, -118.4], [37.82, -122.48], [40.8, -124.3]), usa, "California");
+  assert.deepEqual(ids([48.5, -123], [47.6, -122.4]), usa, "Puget Sound");
+  assert.deepEqual(ids([25.7, -80.1], [41.4, -71.3]), usa, "Miami and Newport");
+  assert.deepEqual(ids([58.3, -134.5]), ["best_match"], "Alaska");
+  assert.deepEqual(ids([18.5, -66.1]), ["best_match"], "Puerto Rico");
+  assert.deepEqual(ids([50.75, -1.4]), ["best_match"]);
+  assert.deepEqual(ids([33.6, -118.4], [31, -135]), ["best_match"], "a course far out to sea");
   assert.deepEqual(ids([21.28, -157.84], [33.6, -118.4]), ["best_match"], "the map is far from the course");
 });
 
 test("arrows are never closer than the model's grid, nor crowded on screen", () => {
   const ecmwf = modelById("ecmwf_ifs");
-  assert.ok(arrowStep(16, ecmwf) >= 0.08 * 0.9);
-  for (const z of [5, 9, 12, 15]) assert.ok(arrowStep(z, modelById("gfs_hrrr")) * pxPerDegree(z) >= 76);
+  assert.ok(arrowStep(16, ecmwf).lon >= 0.08 * 0.9 && arrowStep(16, ecmwf).lat >= 0.07 * 0.85);
+  for (const lat of [0, 37, 60]) {
+    for (const z of [5, 9, 12, 15]) {
+      const s = arrowStep(z, modelById("gfs_hrrr"), lat);
+      assert.ok(s.lon * pxPerDegree(z) >= 56 && (s.lat * pxPerDegree(z)) / Math.cos((lat * Math.PI) / 180) >= 56);
+    }
+  }
+  assert.deepEqual(arrowStep(12, modelById("ncep_nbm_conus"), 37.8), { lat: 0.02, lon: 0.03 }, "every NBM cell in San Francisco Bay");
 });
 
 test("the lattice stays put when the map moves, and stays small", () => {
-  const a = lattice({ south: 21.2, north: 21.4, west: -157.9, east: -157.7 }, 0.04);
-  const b = lattice({ south: 21.22, north: 21.42, west: -157.88, east: -157.68 }, 0.04);
+  const a = lattice({ south: 21.2, north: 21.4, west: -157.9, east: -157.7 }, { lat: 0.04, lon: 0.04 });
+  const b = lattice({ south: 21.22, north: 21.42, west: -157.88, east: -157.68 }, { lat: 0.04, lon: 0.04 });
   const keys = new Set(a.map((s) => `${s.lat},${s.lon}`));
   assert.ok(b.filter((s) => keys.has(`${s.lat},${s.lon}`)).length >= 12);
-  assert.ok(lattice({ south: -80, north: 80, west: -400, east: 400 }, 0.02).length <= MAX_ARROWS);
-  assert.equal(lattice({ south: 21.281, north: 21.284, west: -157.8, east: -157.79 }, 0.08).length, 1, "zoomed in past the grid: one position");
-  assert.ok(lattice({ south: 0, north: 1, west: 179.5, east: 180.5 }, 0.32).every((s) => s.lon >= -180 && s.lon <= 180));
+  assert.ok(lattice({ south: -80, north: 80, west: -400, east: 400 }, { lat: 0.02, lon: 0.03 }).length <= MAX_ARROWS);
+  assert.equal(lattice({ south: 21.281, north: 21.284, west: -157.8, east: -157.79 }, { lat: 0.08, lon: 0.08 }).length, 1, "zoomed in past the grid: one position");
+  assert.ok(lattice({ south: 0, north: 1, west: 179.5, east: 180.5 }, { lat: 0.32, lon: 0.32 }).every((s) => s.lon >= -180 && s.lon <= 180));
   assert.equal(wrapLon(-202.2).toFixed(1), "157.8");
 });
 
@@ -157,8 +170,8 @@ test("requests hold rounded positions, the model, the day, and nothing else abou
   const spots = [{ lat: 33.6, lon: -118.4 }];
   assert.match(placeUrl({ lat: 21.27654, lon: -157.77123 }), /latitude=21\.28&longitude=-157\.77&.*timezone=auto.*models=gfs_hrrr,/);
   assert.match(fieldUrl(modelById("gfs_hrrr"), "2026-12-25", "America/Los_Angeles", spots), /timezone=America%2FLos_Angeles&start_date=2026-12-25&end_date=2026-12-25&models=gfs_hrrr,ecmwf_ifs$/);
-  assert.match(pacioosBoxUrl(modelById("wrf_oa"), [21.1, -157.9, 21.4, -157.6], 2, T0, T0 + 3600),
-    /wrf_oa\.csv0\?Uwind%5B\(2026-12-24T20:00:00Z\):\(2026-12-24T21:00:00Z\)%5D%5B\(21\.100\):2:\(21\.400\)%5D%5B\(-157\.900\):2:\(-157\.600\)%5D,Vwind/);
+  assert.match(pacioosBoxUrl(modelById("wrf_oa"), [21.1, -157.9, 21.4, -157.6], { lat: 2, lon: 3 }, T0, T0 + 3600),
+    /wrf_oa\.csv0\?Uwind%5B\(2026-12-24T20:00:00Z\):\(2026-12-24T21:00:00Z\)%5D%5B\(21\.100\):2:\(21\.400\)%5D%5B\(-157\.900\):3:\(-157\.600\)%5D,Vwind/);
 });
 
 // ---------------------------------------------------------------- createWindData

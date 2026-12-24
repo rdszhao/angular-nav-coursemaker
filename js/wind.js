@@ -9,26 +9,32 @@ export const OPEN_METEO = "https://api.open-meteo.com/v1/forecast";
 export const PACIOOS = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap";
 export const HAWAII_TZ = "Pacific/Honolulu";
 
-// box is [south, west, north, east]. Open-Meteo says itself where its models have data.
+// The mainland USA and its waters as [lat, lon] corners, inside the area of both HRRR and NBM.
+const MAINLAND = [[24.5, -121.5], [47.5, -129.5], [49.3, -123.3], [49.3, -72], [47.5, -66.5], [24.5, -75]];
+
+// Where a model has data: box is [south, west, north, east], for the models Auto must place by itself
+// before asking. Open-Meteo says itself where its models have data. autoHours is how far ahead Auto uses a model.
+// Auto in the mainland USA is HRRR while its hourly runs reach, then NBM: finer than RRFS, and closer to
+// California's buoys a day or more ahead (measured 2026-12, see README.md).
 export const MODELS = [
   { id: "wrf_oa", source: "pacioos", name: "PacIOOS O\u2019ahu", km: 1.7, dLat: 0.015, dLon: 0.015, box: [21.06, -158.575, 21.915, -157.45] },
   { id: "wrf_mo", source: "pacioos", name: "PacIOOS Maui to O\u2019ahu", km: 2, dLat: 0.018, dLon: 0.02, box: [20.2, -159.12, 21.892, -155.64] },
   { id: "wrf_hi", source: "pacioos", name: "PacIOOS Hawaii", km: 6, dLat: 0.055, dLon: 0.06, box: [16.755, -164.47, 24.29, -151.75] },
-  { id: "gfs_hrrr", source: "open-meteo", name: "HRRR", km: 3, dLon: 0.03 },
-  { id: "ncep_rrfs_conus", source: "open-meteo", name: "RRFS", km: 3, dLon: 0.03 },
-  { id: "ncep_nbm_conus", source: "open-meteo", name: "NBM", km: 2.5, dLon: 0.025 },
-  { id: "best_match", source: "open-meteo", name: "Best local model", km: null, dLon: 0.02 },
-  { id: "ecmwf_ifs", source: "open-meteo", name: "ECMWF", km: 9, dLon: 0.08 },
-  { id: "gfs_global", source: "open-meteo", name: "GFS", km: 13, dLon: 0.12 },
-  { id: "icon_global", source: "open-meteo", name: "ICON", km: 13, dLon: 0.12 },
+  { id: "gfs_hrrr", source: "open-meteo", name: "HRRR", km: 3, dLat: 0.027, dLon: 0.03, autoHours: 18 },
+  { id: "ncep_rrfs_conus", source: "open-meteo", name: "RRFS", km: 3, dLat: 0.027, dLon: 0.03 },
+  { id: "ncep_nbm_conus", source: "open-meteo", name: "NBM", km: 2.5, dLat: 0.0225, dLon: 0.027 },
+  { id: "best_match", source: "open-meteo", name: "Best local model", km: null, dLat: 0.02, dLon: 0.02 },
+  { id: "ecmwf_ifs", source: "open-meteo", name: "ECMWF", km: 9, dLat: 0.07, dLon: 0.08 },
+  { id: "gfs_global", source: "open-meteo", name: "GFS", km: 13, dLat: 0.12, dLon: 0.12 },
+  { id: "icon_global", source: "open-meteo", name: "ICON", km: 13, dLat: 0.12, dLon: 0.12 },
 ];
 const BY_ID = new Map(MODELS.map((m) => [m.id, m]));
 export const modelById = (id) => BY_ID.get(id) || null;
 
-export const MAX_ARROWS = 60;     // positions asked for on one screen
+export const MAX_ARROWS = 80;     // positions asked for on one screen
 export const MAX_LEG_SPOTS = 40;  // and for the legs: Open-Meteo counts each position as a call
 const MAX_BOX_POINTS = 1000;      // grid points in one PacIOOS request
-const ARROW_PX = 76;              // arrows are at least about this far apart
+const ARROW_PX = 56;              // arrows are at least about this far apart
 const TIMEOUT_MS = 20000;
 const PACIOOS_LOOK_MS = 10000;    // Auto does not wait longer than this to learn if PacIOOS answers
 const PLACE_MS = 30 * 60 * 1000;  // forecasts are read again after this long
@@ -121,35 +127,53 @@ export function daySummary(hours) {
 // must contain them all, so the course and the screen always show one model.
 export function autoModels(spots) {
   const hawaii = MODELS.filter((m) => m.box && spots.every((s) => inBox(m.box, s.lat, s.lon)));
-  return [...hawaii, modelById("best_match")];
+  const mainland = spots.every((s) => inMainland(s.lat, s.lon)) ? [modelById("gfs_hrrr"), modelById("ncep_nbm_conus")] : [];
+  return [...hawaii, ...mainland, modelById("best_match")];
+}
+
+// Inside the outline: on the same side of every edge (it is convex, its corners clockwise from the southwest).
+export function inMainland(lat, lon) {
+  return MAINLAND.every(([aLat, aLon], i) => {
+    const [bLat, bLon] = MAINLAND[(i + 1) % MAINLAND.length];
+    return (bLat - aLat) * (lon - aLon) - (bLon - aLon) * (lat - aLat) >= 0;
+  });
 }
 
 // ---------------------------------------------------------------- where the arrows go
 
 export const pxPerDegree = (zoom) => (256 * 2 ** zoom) / 360;
 
-// Degrees between arrows: 0.02 doubled until arrows are far enough apart on screen and no closer
-// than the model's grid. Fixed steps let a moved map use positions it already has.
-export function arrowStep(zoom, model) {
-  let step = 0.02;
-  while (step * pxPerDegree(zoom) < ARROW_PX || step < model.dLon * 0.9) step *= 2;
-  return step;
+// The first of 0.02, 0.03, 0.04, 0.06, 0.08, 0.12 and on: fixed steps let a moved map use positions it
+// already has.
+const STEPS = Array.from({ length: 28 }, (_, k) => Number(((k % 2 ? 0.03 : 0.02) * 2 ** Math.floor(k / 2)).toFixed(2)));
+const stepUp = (s) => STEPS[STEPS.indexOf(s) + 1];
+const step = (ok) => STEPS.find(ok);
+
+// Degrees between arrows, {lat, lon}: far enough apart on screen, and no closer than the model's grid.
+// A degree of latitude is taller on the map than a degree of longitude is wide, more so to the north.
+export function arrowStep(zoom, model, lat = 0) {
+  const px = pxPerDegree(zoom);
+  const tall = px / Math.max(0.1, Math.cos((lat * Math.PI) / 180));
+  return {
+    lat: step((s) => s * tall >= ARROW_PX && s >= model.dLat * 0.85),
+    lon: step((s) => s * px >= ARROW_PX && s >= model.dLon * 0.9),
+  };
 }
 
 // Positions on a fixed lattice inside bounds {south, west, north, east}, at most MAX_ARROWS.
-export function lattice(bounds, step) {
+export function lattice(bounds, { lat: sLat, lon: sLon }) {
   const south = Math.max(bounds.south, -84);
   const north = Math.min(bounds.north, 84);
   const west = bounds.west;
   const east = Math.min(bounds.east, west + 360);
-  for (let s = step; ; s *= 2) {
-    const i0 = Math.ceil(south / s - 1e-9);
-    const i1 = Math.floor(north / s + 1e-9);
-    const j0 = Math.ceil(west / s - 1e-9);
-    const j1 = Math.floor(east / s + 1e-9);
+  for (;; sLat = stepUp(sLat), sLon = stepUp(sLon)) {
+    const i0 = Math.ceil(south / sLat - 1e-9);
+    const i1 = Math.floor(north / sLat + 1e-9);
+    const j0 = Math.ceil(west / sLon - 1e-9);
+    const j1 = Math.floor(east / sLon + 1e-9);
     if ((i1 - i0 + 1) * (j1 - j0 + 1) > MAX_ARROWS) continue;
     const out = [];
-    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) out.push(spot(i * s, j * s));
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) out.push(spot(i * sLat, j * sLon));
     // zoomed in between the lattice's lines: ask for the middle, so there is always one answer
     return out.length ? out : [spot((south + north) / 2, (west + east) / 2)];
   }
@@ -257,7 +281,7 @@ function pacioosUrl(model, time, lat, lon) {
 export const pacioosPointUrl = (model, at, t0) => pacioosUrl(model, `(${iso(t0)}):(last)`, `(${at.lat.toFixed(2)})`, `(${at.lon.toFixed(2)})`);
 export function pacioosBoxUrl(model, box, stride, t0, t1) {
   const [s, w, n, e] = box.map((v) => v.toFixed(3));
-  return pacioosUrl(model, `(${iso(t0)}):(${iso(t1)})`, `(${s}):${stride}:(${n})`, `(${w}):${stride}:(${e})`);
+  return pacioosUrl(model, `(${iso(t0)}):(${iso(t1)})`, `(${s}):${stride.lat}:(${n})`, `(${w}):${stride.lon}:(${e})`);
 }
 
 // Rows of time, latitude, longitude, eastward, northward (m/s) as samples.
@@ -291,7 +315,7 @@ function clip(model, { south, west, north, east }) {
   const box = [Math.max(s, down(south - model.dLat)), Math.max(w, down(west - model.dLon)), Math.min(n, up(north + model.dLat)), Math.min(e, up(east + model.dLon))];
   return box[0] <= box[2] && box[1] <= box[3] ? box : null;
 }
-const boxPoints = (model, b, stride) => (Math.floor((b[2] - b[0]) / model.dLat / stride) + 1) * (Math.floor((b[3] - b[1]) / model.dLon / stride) + 1);
+const boxPoints = (model, b, stride) => (Math.floor((b[2] - b[0]) / model.dLat / stride.lat) + 1) * (Math.floor((b[3] - b[1]) / model.dLon / stride.lon) + 1);
 const holds = (outer, b) => outer[0] <= b[0] + 1e-9 && outer[1] <= b[1] + 1e-9 && outer[2] >= b[2] - 1e-9 && outer[3] >= b[3] - 1e-9;
 
 // ---------------------------------------------------------------- requests
@@ -368,7 +392,7 @@ export function createWindData({
     async field({ model, day, tz, hours, bounds, zoom, mids }, signal) {
       if (model.source === "open-meteo") {
         const have = store(model, day, () => new Map());
-        const view = lattice(bounds, arrowStep(zoom, model));
+        const view = lattice(bounds, arrowStep(zoom, model, (bounds.south + bounds.north) / 2));
         const legs = legSpots(mids);
         const missing = [...new Map([...view, ...legs].map((s) => [keyOf(s), s])).values()].filter((s) => !have.has(keyOf(s)));
         if (missing.length) {
@@ -380,14 +404,19 @@ export function createWindData({
       }
       const have = store(model, day, () => []);
       const load = async (box, stride) => {
-        const found = have.find((h) => h.stride === stride && holds(h.box, box));
+        const found = have.find((h) => h.stride.lat === stride.lat && h.stride.lon === stride.lon && holds(h.box, box));
         if (found) return found.samples;
         const samples = parsePacioos(await get(pacioosBoxUrl(model, box, stride, hours[0].t, hours.at(-1).t), signal, "text"));
         have.push({ box, stride, samples });
         return samples;
       };
-      const fit = (box, stride) => {
-        while (boxPoints(model, box, stride) > MAX_BOX_POINTS) stride *= 2;
+      // every nth grid point north and east, fewer when the area is large
+      const fit = (box, { lat, lon }) => {
+        const stride = { lat: Math.max(1, Math.round(lat / model.dLat)), lon: Math.max(1, Math.round(lon / model.dLon)) };
+        while (boxPoints(model, box, stride) > MAX_BOX_POINTS) {
+          stride.lat *= 2;
+          stride.lon *= 2;
+        }
         return stride;
       };
       const viewBox = clip(model, bounds);
@@ -395,8 +424,8 @@ export function createWindData({
       const lons = mids.map((m) => m.lon);
       const legBox = mids.length ? clip(model, { south: Math.min(...lats), north: Math.max(...lats), west: Math.min(...lons), east: Math.max(...lons) }) : null;
       const [view, legs] = await Promise.all([
-        viewBox ? load(viewBox, fit(viewBox, Math.max(1, Math.round(arrowStep(zoom, model) / model.dLon)))) : [],
-        legBox ? load(legBox, fit(legBox, 1)) : [],
+        viewBox ? load(viewBox, fit(viewBox, arrowStep(zoom, model, (bounds.south + bounds.north) / 2))) : [],
+        legBox ? load(legBox, fit(legBox, { lat: 0, lon: 0 })) : [],
       ]);
       return { view, legs };
     },

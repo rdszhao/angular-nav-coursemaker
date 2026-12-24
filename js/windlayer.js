@@ -75,7 +75,8 @@ export function createWindLayer({ map, L, el, points, mids, onLegs, data = creat
     const list = mode === "auto" ? autoModels([...points(), centre()]) : [modelById(mode)];
     return list.map((model) => {
       const series = place.series.get(model.id);
-      return { model, series, hours: series ? hoursOf(series, place.tz, now() / 1000) : [] };
+      const until = mode === "auto" && model.autoHours ? now() / 1000 + model.autoHours * 3600 : Infinity;
+      return { model, series, hours: series ? hoursOf(series, place.tz, now() / 1000).filter((h) => h.t <= until) : [] };
     }).filter((c) => c.hours.length);
   }
 
