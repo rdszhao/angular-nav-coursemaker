@@ -78,7 +78,7 @@ test("Auto: the finest model that holds the course and the middle of the map", (
   assert.deepEqual(ids([21.28, -157.84], [21.27, -157.7]), ["wrf_oa", "wrf_mo", "wrf_hi", "best_match"]);
   assert.deepEqual(ids([21.09, -157.31], [21.28, -157.7]), ["wrf_mo", "wrf_hi", "best_match"], "the Ka'iwi Channel leaves the O'ahu grid");
   assert.deepEqual(ids([21.95, -159.35]), ["wrf_hi", "best_match"], "Kaua'i");
-  const usa = ["gfs_hrrr", "ncep_nbm_conus", "best_match"];
+  const usa = ["gfs_hrrr", "ncep_nbm_conus", "ecmwf_ifs", "best_match"];
   assert.deepEqual(ids([33.6, -118.4], [37.82, -122.48], [40.8, -124.3]), usa, "California");
   assert.deepEqual(ids([48.5, -123], [47.6, -122.4]), usa, "Puget Sound");
   assert.deepEqual(ids([25.7, -80.1], [41.4, -71.3]), usa, "Miami and Newport");

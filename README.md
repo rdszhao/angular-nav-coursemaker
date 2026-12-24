@@ -72,12 +72,13 @@ conditions before you paddle.
 
 - In Hawaii: the PacIOOS WRF models (O'ahu 1.7 km, about 2 days; Maui to O'ahu 2 km and all the main islands 6 km,
   about 6 days), then Open-Meteo's best local model.
-- In the mainland USA: HRRR (3 km) for the next 18 hours, then NBM (2.5 km) to about 11 days, then Open-Meteo's
-  best local model.
+- In the mainland USA: HRRR (3 km) for the next 18 hours, NBM (2.5 km) to 48 hours, then ECMWF (9 km) to about 14
+  days, then Open-Meteo's best local model.
 - Elsewhere: Open-Meteo's best local model. It depends on the country, and is about 9 km where there is none.
 
 Finer is not always closer. Against 8 buoys and stations in California over 30 days (to 24 December 2026), HRRR was the
-closest in its newest forecasts, and the coarser ECMWF (9 km) from 1 to 5 days ahead. Compare the two when it matters.
+closest in its newest forecasts, and the coarser ECMWF (9 km) from 1 to 5 days ahead. For local detail more than 48
+hours ahead (bays, headlands), pick NBM.
 
 You can also pick a model: HRRR, RRFS and NBM (mainland USA), ECMWF, GFS and ICON (worldwide). The list
 shows only models with data at the place. Each day shows its lowest and highest wind from 06:00 to 18:00 at the
