@@ -4,7 +4,7 @@
 import { band, wrapLon } from "./wind.js";
 
 // The colours of .w0 to .w5 in index.html; a test keeps them the same.
-export const COLOURS = ["#9d8fc9", "#8468b8", "#7a3fae", "#8a1c98", "#a3006e", "#5c0030"];
+export const COLOURS = ["#0f8a4a", "#63a800", "#d6a400", "#e26000", "#d3261a", "#860a1e"];
 
 const CELL = 24;             // the blended wind is worked out this many pixels apart
 const PX_PER_KN = 3.2;       // pixels a second for each knot, at any zoom
@@ -13,7 +13,7 @@ const MAX_LINES = 700;
 const TAIL_S = 1;            // a line is the way the last second went
 const LIFE_S = [2.5, 6];
 const FRAME_MS = 30;         // about 30 frames a second is smooth, and spares the battery
-const FADES = [0.25, 0.55, 0.9];   // from the tail to the head
+const FADES = [0.35, 0.7, 1];   // from the tail to the head
 
 // ---------------------------------------------------------------- the wind between the samples
 
@@ -116,7 +116,7 @@ export function createLines(random = Math.random) {
 
 function paint(ctx, lines, width, height) {
   ctx.clearRect(0, 0, width, height);
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 2.2;
   ctx.lineJoin = "round";
   for (let b = 0; b < COLOURS.length; b++) {
     const some = lines.filter((l) => l.band === b && l.way.length >= 4);

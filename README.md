@@ -84,7 +84,8 @@ You can also pick a model: HRRR, RRFS and NBM (mainland USA), ECMWF, GFS and ICO
 shows only models with data at the place. Each day shows its lowest and highest wind from 06:00 to 18:00 at the
 middle of the course (or of the map). Times are local to the place. PacIOOS has no gusts.
 
-The moving lines show the flow between the arrows: they go where the wind goes, faster and darker in more wind. They
+The moving lines show the flow between the arrows: they go where the wind goes, faster in more wind. Lines and
+arrows are dark green under 5 kn, then green, gold (from 10), orange (15), red (20) and dark red (25 and over). The lines
 are drawn from the same forecast points and add no detail, so trust the arrows' numbers. Where there is no forecast
 point near, there are no lines. A phone set to reduce motion shows only the arrows.
 

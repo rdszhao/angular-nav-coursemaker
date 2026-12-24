@@ -363,15 +363,15 @@ ol li { margin: var(--s1) 0; }
 td.wnd { line-height: 1.2; font-weight: 700; white-space: normal; }   /* gusts may take a second line */
 td.wnd .side { display: block; font-weight: 400; font-size: var(--t-xs); color: var(--ink-2); }
 
-/* arrows point where the wind goes; light to dark violet by speed, the number says it too */
+/* arrows point where the wind goes; green to dark red by speed, 5 kn a step; the number says it too */
 .wind-arrow { width: 34px; text-align: center; }
 .wind-arrow svg { display: block; width: 28px; height: 28px; margin: 0 auto; overflow: visible; }
 .wind-arrow path, .wind-arrow circle { fill: var(--w); stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; paint-order: stroke; }
 .wind-arrow span {
-  display: block; margin-top: -1px; font: 700 15px/1 var(--display); color: #1c0a2e;
+  display: block; margin-top: -1px; font: 700 15px/1 var(--display); color: #14202a;
   text-shadow: 0 0 2px #fff, 0 0 2px #fff, 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff;
 }
-.w0 { --w: #9d8fc9; } .w1 { --w: #8468b8; } .w2 { --w: #7a3fae; } .w3 { --w: #8a1c98; } .w4 { --w: #a3006e; } .w5 { --w: #5c0030; }
+.w0 { --w: #0f8a4a; } .w1 { --w: #63a800; } .w2 { --w: #d6a400; } .w3 { --w: #e26000; } .w4 { --w: #d3261a; } .w5 { --w: #860a1e; }
 
 /* ---------------------------------------------------------------- dialog */
 dialog {
