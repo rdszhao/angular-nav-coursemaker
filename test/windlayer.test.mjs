@@ -120,16 +120,34 @@ test("every day shows its wind; a later day is past the finest model, so Auto mo
   assert.equal(wind(p).children[0].textContent, "20 kn, gusts 25");
 });
 
-test("California: HRRR for the next hours, then NBM, then the best local model", async () => {
+test("California: HRRR for 18 hours, NBM to 48, then ECMWF, then the best local model", async () => {
   const p = await open(LA);
   await turnOn(p);
   assert.equal(models(p)[0], "Auto (HRRR, 3 km)");
-  for (const [k, name] of [[2, "NBM, 2.5 km"], [8, "NBM, 2.5 km"], [13, "Best local model"]]) {
+  for (const [k, name] of [[3, "ECMWF, 9 km"], [8, "ECMWF, 9 km"], [15, "Best local model"]]) {
     await days(p)[k].click();
     await settle();
     assert.equal(models(p)[0], `Auto (${name})`, `day ${k}`);
     assert.ok(p.arrows().length > 0);
   }
+  // the change from model to model, hour by hour: 18 and 48 hours from now
+  const seen = [];
+  for (const d of [0, 1, 2, 3]) {
+    await days(p)[d].click();
+    await settle();
+    for (let i = 0; i <= Number(p.$("wind-hour").max); i++) {
+      p.$("wind-hour").value = String(i);
+      await p.$("wind-hour").dispatch("input");
+      await days(p)[d].click();   // loads at once, without the slider's wait
+      await settle();
+      seen.push(models(p)[0].slice(6, 10));
+    }
+  }
+  const runs = seen.filter((m, i) => m !== seen[i - 1]);
+  assert.deepEqual(runs, ["HRRR", "NBM,", "ECMW"], "in this order, with no way back");
+  // the current hour and 18 more, then to 48 hours from now
+  assert.equal(seen.lastIndexOf("HRRR"), 18);
+  assert.equal(seen.lastIndexOf("NBM,"), 48);
   // picked by hand, HRRR goes as far as it has data
   await pick(p, "gfs_hrrr");
   await days(p)[1].click();

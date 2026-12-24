@@ -14,15 +14,15 @@ const MAINLAND = [[24.5, -121.5], [47.5, -129.5], [49.3, -123.3], [49.3, -72], [
 
 // Where a model has data: box is [south, west, north, east], for the models Auto must place by itself
 // before asking. Open-Meteo says itself where its models have data. autoHours is how far ahead Auto uses a model.
-// Auto in the mainland USA is HRRR while its hourly runs reach, then NBM: finer than RRFS, and closer to
-// California's buoys a day or more ahead (measured 2026-12, see README.md).
+// Auto in the mainland USA is HRRR while its hourly runs reach, then NBM (finer than RRFS, and closer to
+// California's buoys), then from 48 hours ECMWF: coarser, but closer to the buoys (measured 2026-12, see README.md).
 export const MODELS = [
   { id: "wrf_oa", source: "pacioos", name: "PacIOOS O\u2019ahu", km: 1.7, dLat: 0.015, dLon: 0.015, box: [21.06, -158.575, 21.915, -157.45] },
   { id: "wrf_mo", source: "pacioos", name: "PacIOOS Maui to O\u2019ahu", km: 2, dLat: 0.018, dLon: 0.02, box: [20.2, -159.12, 21.892, -155.64] },
   { id: "wrf_hi", source: "pacioos", name: "PacIOOS Hawaii", km: 6, dLat: 0.055, dLon: 0.06, box: [16.755, -164.47, 24.29, -151.75] },
   { id: "gfs_hrrr", source: "open-meteo", name: "HRRR", km: 3, dLat: 0.027, dLon: 0.03, autoHours: 18 },
   { id: "ncep_rrfs_conus", source: "open-meteo", name: "RRFS", km: 3, dLat: 0.027, dLon: 0.03 },
-  { id: "ncep_nbm_conus", source: "open-meteo", name: "NBM", km: 2.5, dLat: 0.0225, dLon: 0.027 },
+  { id: "ncep_nbm_conus", source: "open-meteo", name: "NBM", km: 2.5, dLat: 0.0225, dLon: 0.027, autoHours: 48 },
   { id: "best_match", source: "open-meteo", name: "Best local model", km: null, dLat: 0.02, dLon: 0.02 },
   { id: "ecmwf_ifs", source: "open-meteo", name: "ECMWF", km: 9, dLat: 0.07, dLon: 0.08 },
   { id: "gfs_global", source: "open-meteo", name: "GFS", km: 13, dLat: 0.12, dLon: 0.12 },
@@ -127,7 +127,7 @@ export function daySummary(hours) {
 // must contain them all, so the course and the screen always show one model.
 export function autoModels(spots) {
   const hawaii = MODELS.filter((m) => m.box && spots.every((s) => inBox(m.box, s.lat, s.lon)));
-  const mainland = spots.every((s) => inMainland(s.lat, s.lon)) ? [modelById("gfs_hrrr"), modelById("ncep_nbm_conus")] : [];
+  const mainland = spots.every((s) => inMainland(s.lat, s.lon)) ? ["gfs_hrrr", "ncep_nbm_conus", "ecmwf_ifs"].map(modelById) : [];
   return [...hawaii, ...mainland, modelById("best_match")];
 }
 
