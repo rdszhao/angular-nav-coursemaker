@@ -84,6 +84,10 @@ You can also pick a model: HRRR, RRFS and NBM (mainland USA), ECMWF, GFS and ICO
 shows only models with data at the place. Each day shows its lowest and highest wind from 06:00 to 18:00 at the
 middle of the course (or of the map). Times are local to the place. PacIOOS has no gusts.
 
+The moving lines show the flow between the arrows: they go where the wind goes, faster and darker in more wind. They
+are drawn from the same forecast points and add no detail, so trust the arrows' numbers. Where there is no forecast
+point near, there are no lines. A phone set to reduce motion shows only the arrows.
+
 Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0) and
 [PacIOOS](https://www.pacioos.hawaii.edu/). Open-Meteo's free service is for non-commercial use and counts each
 position as a call (600 a minute, 10,000 a day), so the page asks for at most 120 at a time, waits until the map
@@ -96,7 +100,8 @@ rests, and keeps the answers while it is open.
 - `js/format.js` - the watch text, GPX import and the checks that stop a course going to the watch.
 - `js/share.js` - share links and pasted courses; `js/units.js` - distance units; `js/edit.js` - insert on a leg and
   reverse; `js/search.js` - place search requests.
-- `js/wind.js` - forecast models, requests and arithmetic; `js/windlayer.js` - the wind controls, arrows and leg wind.
+- `js/wind.js` - forecast models, requests and arithmetic; `js/windlayer.js` - the wind controls, arrows and leg wind;
+  `js/windflow.js` - the moving lines.
 - `js/app.js` - the page.
 
 Run the tests with `npm test` (Node 20 or later). `test/app.test.mjs` runs `js/app.js` against a

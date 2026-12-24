@@ -1,10 +1,11 @@
-// The wind on the page: the Show wind switch, the model, day and hour, the arrows on the map and
-// the wind on each leg. Nothing is requested until the switch is on, and nothing is saved.
+// The wind on the page: the Show wind switch, the model, day and hour, the arrows and moving lines on
+// the map and the wind on each leg. Nothing is requested until the switch is on, and nothing is saved.
 
 import {
   createWindData, modelById, MODELS, autoModels, hoursOf, windAt, daySummary, localTime, dayName,
   compass, relative, band, nearest, thin, middle, inBox,
 } from "./wind.js";
+import { createWindFlow } from "./windflow.js";
 import { distance } from "./geo.js";
 
 const MOVE_WAIT_MS = 600;    // the map or the course has been still this long before a request
@@ -35,7 +36,7 @@ function arrowHtml(w) {
 
 // map and L are Leaflet's; el holds the page's elements; points() is the course; mids() the middles
 // of its legs; onLegs() redraws the leg table.
-export function createWindLayer({ map, L, el, points, mids, onLegs, data = createWindData(), now = () => Date.now() }) {
+export function createWindLayer({ map, L, el, points, mids, onLegs, data = createWindData(), now = () => Date.now(), flow = createWindFlow({ map, L }) }) {
   let on = false;
   let mode = "auto";     // "auto" or a model id
   let day = null;        // the chosen day, "2026-12-24"
@@ -191,11 +192,13 @@ export function createWindLayer({ map, L, el, points, mids, onLegs, data = creat
     if (!shown) return;
     shown = null;
     arrows.clearLayers();
+    flow.clear();
     onLegs();
   }
 
   function draw() {
     arrows.clearLayers();
+    flow.show(shown.view.map((s) => ({ lat: s.lat, lon: s.lon, ...windAt(s, shown.t) })).filter((s) => s.speed !== undefined));
     const c = centre();
     for (const s of thin(shown.view, map.getZoom())) {
       const w = windAt(s, shown.t);
@@ -330,6 +333,7 @@ export function createWindLayer({ map, L, el, points, mids, onLegs, data = creat
     map.attributionControl?.removeAttribution(CREDIT);
     shown = null;
     arrows.clearLayers();
+    flow.clear();
     onLegs();
     map.invalidateSize({ pan: false });
   }

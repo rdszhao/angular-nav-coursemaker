@@ -267,6 +267,11 @@ async (page) => {
   await page.click('#wind-toggle'); await page.waitForTimeout(1200);
   R.windOn = (await arrowsNow()) > 2 && (await page.getAttribute('#wind-toggle', 'aria-checked')) === 'true' && (await page.isVisible('#wind'))
     && (await page.textContent('#wind-model option')).includes('1.7 km');
+  // the moving lines: drawn, under the arrows, and not the same a moment later
+  const linesNow = () => page.$eval('canvas.wind-lines', (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let ink = 0; let sum = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) { ink++; sum = (sum * 31 + i) % 1000003; } return { ink, sum }; });
+  const l1 = await linesNow(); await page.waitForTimeout(300); const l2 = await linesNow();
+  R.windLinesMove = l1.ink > 200 && l2.ink > 200 && l1.sum !== l2.sum;
+  R.windLinesFitMap = await page.evaluate(() => { const c = document.querySelector('canvas.wind-lines').getBoundingClientRect(); const m = document.getElementById('map').getBoundingClientRect(); return ['x', 'y', 'width', 'height'].every((k) => Math.abs(c[k] - m[k]) < 1.5); });
   R.windSwitchStaysReachable = (await inView('#wind-toggle')) && (await reachable('#wind-toggle'));
   R.windMapRoom = (await page.locator('#map').boundingBox()).height >= 200;
   R.windControlsOnScreen = (await inView('#wind-model')) && (await inView('#wind-hour')) && (await inView('.wind-day:nth-child(1)')) && (await reachable('#wind-model')) && (await noSideScroll());
@@ -287,11 +292,13 @@ async (page) => {
   R.windArrowTakesNoTaps = !!arrowAt && (await marks()) === 5;
   await page.click('#fold'); await page.waitForTimeout(900);
   R.windFolded = (await inView('#wind-hour')) && (await reachable('#wind-hour')) && (await inView('#wind-toggle')) && (await reachable('#wind-toggle')) && (await reachable('#fold'));
+  R.windLinesFitFolded = await page.evaluate(() => { const c = document.querySelector('canvas.wind-lines').getBoundingClientRect(); const m = document.getElementById('map').getBoundingClientRect(); return ['x', 'y', 'width', 'height'].every((k) => Math.abs(c[k] - m[k]) < 1.5); });
   await page.click('#fold'); await page.waitForTimeout(300);
   await page.click('#wind-toggle'); await page.waitForTimeout(300);
   const f1 = forecasts;
   await tap(0.5, 0.6); await page.waitForTimeout(1500);
   R.windOff = (await arrowsNow()) === 0 && (await page.isHidden('#wind')) && (await page.isHidden('#wind-head')) && forecasts === f1;
+  R.windLinesOff = (await linesNow()).ink === 0;
   R.windNothingStored = await page.evaluate(() => localStorage.length === 0 && sessionStorage.length === 0 && document.cookie === '');
 
   await helper.close();

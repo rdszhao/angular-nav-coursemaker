@@ -328,6 +328,8 @@ el.fold.addEventListener("click", () => {
   // the map's box changed size; keep what is on screen where it is
   map.invalidateSize({ pan: false });
 });
+// Leaflet sees only the window change size; the wind controls also grow and shrink beside the map.
+if (globalThis.ResizeObserver) new ResizeObserver(() => map.invalidateSize({ pan: false })).observe($("map"));
 
 // ---------------------------------------------------------------- units
 
