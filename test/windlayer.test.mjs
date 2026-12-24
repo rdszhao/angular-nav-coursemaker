@@ -120,6 +120,24 @@ test("every day shows its wind; a later day is past the finest model, so Auto mo
   assert.equal(wind(p).children[0].textContent, "20 kn, gusts 25");
 });
 
+test("California: HRRR for the next hours, then NBM, then the best local model", async () => {
+  const p = await open(LA);
+  await turnOn(p);
+  assert.equal(models(p)[0], "Auto (HRRR, 3 km)");
+  for (const [k, name] of [[2, "NBM, 2.5 km"], [8, "NBM, 2.5 km"], [13, "Best local model"]]) {
+    await days(p)[k].click();
+    await settle();
+    assert.equal(models(p)[0], `Auto (${name})`, `day ${k}`);
+    assert.ok(p.arrows().length > 0);
+  }
+  // picked by hand, HRRR goes as far as it has data
+  await pick(p, "gfs_hrrr");
+  await days(p)[1].click();
+  await settle();
+  assert.equal(p.$("wind-msg").hidden, true);
+  assert.ok(p.arrows().length > 0);
+});
+
 test("another hour of a loaded day asks for nothing", async () => {
   const p = await open();
   await turnOn(p);
@@ -138,7 +156,7 @@ test("another hour of a loaded day asks for nothing", async () => {
 test("a model picked by hand stays, and says when it does not reach the day or the place", async () => {
   const p = await open(LA);
   await turnOn(p);
-  assert.equal(models(p)[0], "Auto (Best local model)");
+  assert.equal(models(p)[0], "Auto (HRRR, 3 km)");
   await pick(p, "gfs_hrrr");
   assert.equal(p.$("wind-model").value, "gfs_hrrr");
   assert.ok(days(p).length <= 3);
