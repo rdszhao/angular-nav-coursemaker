@@ -27,7 +27,7 @@ is waypoint 1.
 - "Open GPX file" (in the Course menu) imports a route, waypoints or a recorded track. A recorded
   track is reduced to its corners. A file of more than 1,000 points (more than the setting can
   hold) is cut to the waypoints the watch would keep. Files up to 100 MB are read.
-- Over 99 waypoints, the page notes that the watch will skip some of them.
+- Over 64 waypoints, the page notes that the watch will skip some of them.
 - "Copy for watch" copies the course as `lat,lon;lat,lon;...`. Paste it into the field's Course
   setting in the Connect IQ app.
 - "Share link" sends a link that opens the same course, for the rest of the group. The course

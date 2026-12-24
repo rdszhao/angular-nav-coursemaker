@@ -63,8 +63,8 @@ test("leg labels number the kept waypoints 1 to N, skipping a dropped point", ()
   for (const x of l) assert.doesNotMatch(x.label, /Start|Finish|S|F/);
 });
 
-test("over 99 points the watch keeps every other one, so the page does too", () => {
-  const zz = Array.from({ length: 120 }, (_, i) => ({ lat: 21.3 + (i % 2) * 50 / 111195, lon: -157.8 + i * 30 / 103600 }));
+test("over 64 points the watch keeps every other one, so the page does too", () => {
+  const zz = Array.from({ length: 90 }, (_, i) => ({ lat: 21.3 + (i % 2) * 50 / 111195, lon: -157.8 + i * 30 / 103600 }));
   const r = roles(zz);
   assert.equal(r[1], "dropped");
   assert.equal(r[3], "dropped");
@@ -89,11 +89,16 @@ test("spacing is measured on the watch's plane around the first point", () => {
   assert.deepEqual(roles(course), ["start", "waypoint", "waypoint", "waypoint", "finish"]);
 });
 
-test("spaced gives the watch's kept indices, at most 99 of them", () => {
+test("spaced gives the watch's kept indices, at most 64 of them", () => {
   const line = Array.from({ length: 200 }, (_, i) => ({ lat: 21.3, lon: -157.8 + i * 30 / 103600 }));
   assert.equal(spaced(line, Infinity).length, 200);
   const kept = spaced(line);
-  assert.ok(kept.length <= 99);
+  assert.ok(kept.length <= 64);
+  assert.equal(spaced(line.slice(0, 64)).length, 64);
+  assert.equal(spaced(line.slice(0, 66)).length, 34);
+  // full, and the finish is 5 m past the last kept point: it takes its place
+  const close = [...line.slice(0, 64), { lat: 21.3, lon: line[63].lon + 5 / 103600 }];
+  assert.deepEqual(spaced(close).slice(-2), [62, 64]);
   assert.equal(kept[0], 0);
   assert.equal(kept[kept.length - 1], 199);
 });

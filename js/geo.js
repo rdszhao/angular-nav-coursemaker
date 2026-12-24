@@ -6,7 +6,7 @@
 const EARTH_R = 6371000;
 const SIMPLIFY_TOL_M = 25;
 const SPACING_M = 10;
-export const MAX_POINTS = 99;         // the watch thins the course at this many waypoints
+export const MAX_POINTS = 64;         // the most waypoints the watch keeps; it thins a longer course
 const RAD = Math.PI / 180;
 
 function flat(a, b) {
@@ -81,8 +81,9 @@ export function simplify(points, tolM = SIMPLIFY_TOL_M) {
 }
 
 // The watch's reading of a course, one point at a time: a point under the spacing (10 m) from the
-// previous kept one is skipped; at maxPoints kept points (99) every other one is dropped and the spacing doubles; the last point is always added back
-// if it is over 1 m away. Distances are measured as Course.mc does: metres east and north of the
+// previous kept one is skipped; over maxPoints kept points (64) every other one
+// is dropped and the spacing doubles; the last point is always added back if it is over 1 m away (in
+// the place of the last kept one when there are maxPoints already). Distances are measured as Course.mc does: metres east and north of the
 // first point, east scaled by the cosine of the first point's latitude, stored as 32-bit floats.
 // add(lat, lon, item) feeds a point; done() gives the items of the kept points, in order. Only
 // the kept points are held, so a reader of any length needs at most maxPoints of memory.
@@ -120,7 +121,7 @@ export function watchReader(maxPoints = MAX_POINTS) {
       xs.push(x);
       ys.push(y);
       items.push(item);
-      if (xs.length >= maxPoints) {
+      if (xs.length > maxPoints) {
         const even = (_, k) => k % 2 === 0;
         xs = xs.filter(even);
         ys = ys.filter(even);
@@ -132,6 +133,7 @@ export function watchReader(maxPoints = MAX_POINTS) {
       const n = xs.length;
       const out = items.slice();
       if (fed > 1 && n > 0 && Math.hypot(lastX - xs[n - 1], lastY - ys[n - 1]) > 1) {
+        if (n === maxPoints) out.pop();
         out.push(lastItem);
       }
       return out;

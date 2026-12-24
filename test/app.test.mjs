@@ -316,14 +316,14 @@ test("a route of more points than the watch can take is cut to the watch's waypo
   assert.equal(p.$("import-note").hidden, true, "the note goes once the course is edited");
 });
 
-test("a course of over 99 waypoints notes that the watch thins it", async (t) => {
+test("a course of over 64 waypoints notes that the watch thins it", async (t) => {
   timers(t);
   const p = await load();
   assert.equal(p.$("small-note").hidden, true);
   const line = Array.from({ length: 200 }, (_, i) => [21.3, -157.8 + i * 30 / 103600]);
   await p.file("long.gpx", p.route(line));
   assert.equal(p.$("small-note").hidden, false);
-  assert.match(p.$("small-note").textContent, /99/);
+  assert.match(p.$("small-note").textContent, /at most 64/);
   assert.equal(p.$("copy").disabled, false);
 });
 

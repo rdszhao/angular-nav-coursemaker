@@ -244,14 +244,14 @@ test("review: one pass gives roles, legs, the problem and the text length", () =
   assert.equal(r.watchThins, false);
 });
 
-test("review: over 99 waypoints, the watch thins the course (a note, not a problem)", () => {
+test("review: over 64 waypoints, the watch thins the course (a note, not a problem)", () => {
   const line = (n) => Array.from({ length: n }, (_, i) => ({ lat: 21.3, lon: -157.8 + i * 30 / 103600 }));
-  assert.equal(review(line(98)).watchThins, false);
+  assert.equal(review(line(64)).watchThins, false);
   const r = review(line(200));
   assert.equal(r.watchThins, true);
   assert.equal(r.problem, null);
   assert.equal(r.unlimited, 200);
-  assert.ok(r.waypoints <= 99);
+  assert.ok(r.waypoints <= 64);
 });
 
 test("review: problems match watchProblem", () => {

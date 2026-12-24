@@ -22,7 +22,7 @@ export function snap(p) {
 
 // Everything the page shows about a course, from one reading of it: each point's role, the legs,
 // the length of the watch text, the problem that stops it going to the watch (or null), the number
-// of waypoints, and whether the watch's limit of 99 waypoints makes it skip some (a note, not a problem).
+// of waypoints, and whether the watch's limit of 64 waypoints makes it skip some (a note, not a problem).
 export function review(points) {
   const kept = spaced(points);
   const ls = legs(points, kept);
