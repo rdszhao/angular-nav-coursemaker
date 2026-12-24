@@ -206,6 +206,15 @@ test("failures say what went wrong, and a cancelled request is an AbortError", a
   await assert.rejects(p, { name: "AbortError" });
 });
 
+test("a PacIOOS area is rounded to 2 decimals too", async () => {
+  const urls = [];
+  const d = createWindData({ fetch: async (u) => { urls.push(u); return answer("2026-12-24T20:00:00Z,21.3,-157.6,-5.0,0.0\n"); } });
+  await d.field({ model: modelById("wrf_oa"), day: "2026-12-24", tz: "Pacific/Honolulu", hours: [{ t: T0 }], zoom: 12,
+    bounds: { south: 21.23456, north: 21.34567, west: -157.87654, east: -157.76543 }, mids: [{ lat: 21.27654, lon: -157.81234 }] });
+  assert.equal(urls.length, 2);
+  for (const u of urls) for (const [x] of decodeURIComponent(u).matchAll(/-?\d+\.\d{3}(?=\))/g)) assert.match(x, /0$/, u);
+});
+
 test("a PacIOOS request for a whole channel is thinned, never the whole grid", async () => {
   const urls = [];
   const d = createWindData({ fetch: async (u) => { urls.push(u); return answer("2026-12-24T20:00:00Z,21.3,-157.6,-5.0,0.0\n"); } });

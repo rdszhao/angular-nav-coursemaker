@@ -282,10 +282,13 @@ export function parsePacioos(text) {
   return [...byPoint.values()];
 }
 
-// The part of the model's grid inside bounds, a little wider so edges are covered; null if none.
+// The part of the model's grid inside bounds, a little wider so edges are covered, and out to the next
+// 2 decimals, like every position that leaves the page; null if none.
+const down = (x) => Math.floor(x * 100 + 1e-6) / 100;
+const up = (x) => Math.ceil(x * 100 - 1e-6) / 100;
 function clip(model, { south, west, north, east }) {
   const [s, w, n, e] = model.box;
-  const box = [Math.max(s, south - model.dLat), Math.max(w, west - model.dLon), Math.min(n, north + model.dLat), Math.min(e, east + model.dLon)];
+  const box = [Math.max(s, down(south - model.dLat)), Math.max(w, down(west - model.dLon)), Math.min(n, up(north + model.dLat)), Math.min(e, up(east + model.dLon))];
   return box[0] <= box[2] && box[1] <= box[3] ? box : null;
 }
 const boxPoints = (model, b, stride) => (Math.floor((b[2] - b[0]) / model.dLat / stride) + 1) * (Math.floor((b[3] - b[1]) / model.dLon / stride) + 1);
