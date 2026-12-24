@@ -100,6 +100,15 @@ function makeLeaflet(log) {
         getZoom() { return 12; },
         panTo() { return m; },
         closePopup() { return m; },
+        createPane(name) { return (m.panes[name] = new El("div")); },
+        getPane(name) { return m.panes[name]; },
+        panes: {},
+        // a phone's map at the current view; tests move it with log.map.lookAt
+        getCenter() { return latLng(...m.at); },
+        at: [21.27, -157.79],
+        lookAt(lat, lng) { m.at = [lat, lng]; m.fire("moveend"); },
+        getBounds() { const [a, b] = m.at; return { getSouth: () => a - 0.06, getNorth: () => a + 0.06, getWest: () => b - 0.065, getEast: () => b + 0.065 }; },
+        attributionControl: { addAttribution(t) { log.credits.add(t); }, removeAttribution(t) { log.credits.delete(t); } },
         invalidateSize(o) { log.resized = (log.resized || 0) + 1; log.resizeOptions = o; return m; },
       });
       log.map = m;
@@ -172,7 +181,7 @@ export async function load({ leaflet = true, clipboard = "ok", execCommand = fal
     createElement: (tag) => new El(tag),
     execCommand: (cmd) => { log.execCommand = cmd; return execCommand; },
   };
-  const log = { markers: [], extraMarkers: [], groups: [], lines: [], controls: [], clipboard: null, geo: [], shared: null, replaced: [], fetches: [] };
+  const log = { markers: [], extraMarkers: [], groups: [], lines: [], controls: [], clipboard: null, geo: [], shared: null, replaced: [], fetches: [], credits: new Set() };
   const navigator = {
     clipboard: clipboard === "none" ? undefined : {
       writeText: async (t) => { if (clipboard === "deny") throw new Error("denied"); log.clipboard = t; },
@@ -220,6 +229,7 @@ export async function load({ leaflet = true, clipboard = "ok", execCommand = fal
   const $ = (id) => document.getElementById(id);
   const page = {
     $, log, error,
+    arrows: () => log.groups[1].getLayers(),
     markers: () => (log.groups[0] ? log.groups[0].getLayers() : []),
     status: () => $("status").textContent,
     toast: () => $("toast").textContent,

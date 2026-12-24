@@ -109,7 +109,8 @@ header {
 
 /* ---------------------------------------------------------------- stage: map + panel */
 .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
-.mapwrap { position: relative; flex: 1 1 52%; min-height: 200px; }
+.mapcol { flex: 1 1 52%; min-width: 0; display: flex; flex-direction: column; }
+.mapwrap { position: relative; flex: 1 1 auto; min-height: 200px; }
 #map { position: absolute; inset: 0; background: var(--sea); }
 .leaflet-container { font-family: var(--body); font-size: var(--t-xs); }
 .leaflet-container .leaflet-control-attribution { font-size: 11px; background: color-mix(in srgb, var(--card) 85%, transparent); color: var(--muted); }
@@ -328,6 +329,50 @@ ol li { margin: var(--s1) 0; }
 .me { width: 18px; height: 18px; border-radius: 50%; background: #2a7de1; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25), 0 1px 4px rgba(0, 0, 0, .3); }
 .popbtn { border: 1.5px solid var(--warn); color: var(--warn); background: var(--card); border-radius: var(--r-sm); padding: var(--s2) var(--s3); font-weight: 700; min-height: 44px; }
 
+/* ---------------------------------------------------------------- wind */
+#wind-toggle { width: auto; display: flex; align-items: center; gap: 6px; padding: 0 var(--s3); font: 700 var(--t-sm)/1 var(--body); }
+#wind-toggle .ic { width: 20px; height: 20px; }
+#wind-toggle[aria-checked="true"] { background: var(--ink); color: var(--card); }
+.leaflet-control-wind { margin-bottom: 42px !important; }   /* clear of two lines of credits */
+.leaflet-bottom.leaflet-left { padding-left: env(safe-area-inset-left, 0px); }
+
+/* the controls, between the map and the panel, so they stay when the panel is folded */
+.windbar {
+  flex: none; display: flex; flex-direction: column; gap: var(--s1); background: var(--card); border-top: 1px solid var(--line);
+  padding: var(--s2) max(var(--gutter), env(safe-area-inset-right, 0px)) var(--s1) max(var(--gutter), env(safe-area-inset-left, 0px));
+}
+.wind-row { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+#wind-model {
+  flex: 0 1 50%; min-width: 0; min-height: 44px; padding: 0 var(--s2); border: 1.5px solid var(--line-2); border-radius: var(--r-sm);
+  background: var(--card); color: var(--ink); font: 700 var(--t-sm)/1.2 var(--body); text-overflow: ellipsis;
+}
+.wind-here { flex: 1 1 50%; min-width: 0; margin: 0; font-size: var(--t-sm); line-height: 1.25; color: var(--ink-2); }
+.wind-days { display: flex; gap: var(--s1); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 3px; margin: 0 -3px; }
+.wind-days::-webkit-scrollbar { display: none; }
+.wind-day {
+  flex: 0 0 auto; min-width: 82px; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  padding: var(--s1) var(--s2); border: 1.5px solid var(--line); border-radius: var(--r-sm); background: var(--sunk);
+  font-size: var(--t-xs); line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.wd-name { font-weight: 700; }
+.wind-day[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--card); }
+.wind-time { flex: none; min-width: 6.6em; font: 700 var(--t-lg)/1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#wind-hour { flex: 1; min-width: 0; height: 40px; margin: 0; accent-color: var(--wp); }
+.wind-msg { margin: 0; padding-bottom: var(--s1); font-size: var(--t-sm); color: var(--warn); }
+.wind-msg .linkbtn { min-height: 32px; }
+td.wnd { line-height: 1.2; font-weight: 700; white-space: normal; }   /* gusts may take a second line */
+td.wnd .side { display: block; font-weight: 400; font-size: var(--t-xs); color: var(--ink-2); }
+
+/* arrows point where the wind goes; light to dark violet by speed, the number says it too */
+.wind-arrow { width: 34px; text-align: center; }
+.wind-arrow svg { display: block; width: 28px; height: 28px; margin: 0 auto; overflow: visible; }
+.wind-arrow path, .wind-arrow circle { fill: var(--w); stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; paint-order: stroke; }
+.wind-arrow span {
+  display: block; margin-top: -1px; font: 700 15px/1 var(--display); color: #1c0a2e;
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff;
+}
+.w0 { --w: #9d8fc9; } .w1 { --w: #8468b8; } .w2 { --w: #7a3fae; } .w3 { --w: #8a1c98; } .w4 { --w: #a3006e; } .w5 { --w: #5c0030; }
+
 /* ---------------------------------------------------------------- dialog */
 dialog {
   border: 0; border-radius: var(--r-lg); padding: 0; width: min(calc(100vw - 32px), 420px); max-height: 85dvh;
@@ -345,7 +390,10 @@ dialog::backdrop { background: rgba(5, 15, 25, .55); }
 /* ---------------------------------------------------------------- wide screens: panel beside the map */
 @media (min-width: 880px) {
   .stage { flex-direction: row; }
-  .mapwrap { flex: 1 1 auto; }
+  .mapcol { flex: 1 1 auto; }
+  .leaflet-control-wind { margin: 0 0 88px var(--s4) !important; }   /* clear of the folded panel */
+  /* above the map, clear of the folded panel in its lower left corner */
+  .windbar { order: -1; border-top: 0; border-bottom: 1px solid var(--line); }
   #panel { flex: 0 0 400px; border-top: 0; border-left: 1px solid var(--line); box-shadow: -6px 0 18px rgba(15, 42, 61, .08); }
   .scroll { padding: var(--s4) var(--s5); gap: var(--s4); }
   .copybar { padding: var(--s3) var(--s5) var(--s4); }
@@ -365,7 +413,7 @@ dialog::backdrop { background: rgba(5, 15, 25, .55); }
   .hbtn { padding: 0 10px; }
 }
 @media (max-height: 560px) and (max-width: 879px) {
-  .mapwrap { flex-basis: 44%; }
+  .mapcol { flex-basis: 44%; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
@@ -389,6 +437,7 @@ dialog::backdrop { background: rgba(5, 15, 25, .55); }
   <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 9h11.5a2.75 2.75 0 1 0-2.6-3.6"/><path d="M3 13h16a2.75 2.75 0 1 1-2.6 3.6"/><path d="M3 17h7.5a2.25 2.25 0 1 1-2.1 3"/></symbol>
   <symbol id="i-paste" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9.5 10h5M9.5 13.5h5M9.5 17h3"/></symbol>
 </svg>
 
@@ -399,6 +448,7 @@ dialog::backdrop { background: rgba(5, 15, 25, .55); }
 </header>
 
 <main class="stage">
+  <div class="mapcol">
   <div class="mapwrap">
     <div id="map" role="region" aria-label="Map. Tap to add the next point. Tap the course line to add a point on it."></div>
 
@@ -419,6 +469,21 @@ dialog::backdrop { background: rgba(5, 15, 25, .55); }
     </form>
 
     <button id="locate" type="button" title="Show my position" aria-label="Show my position on the map"><svg class="ic" aria-hidden="true"><use href="#i-locate"/></svg></button>
+    <button id="wind-toggle" type="button" role="switch" aria-checked="false" aria-controls="wind"><svg class="ic" aria-hidden="true"><use href="#i-wind"/></svg>Show wind</button>
+  </div>
+
+  <section class="windbar" id="wind" aria-label="Wind forecast" hidden>
+    <div class="wind-row">
+      <select id="wind-model" aria-label="Forecast model"></select>
+      <p class="wind-here" id="wind-here"></p>
+    </div>
+    <div class="wind-days" id="wind-days" role="group" aria-label="Day"></div>
+    <div class="wind-row">
+      <span class="wind-time" id="wind-time" aria-hidden="true"></span>
+      <input type="range" id="wind-hour" min="0" max="0" step="1" value="0" aria-label="Hour">
+    </div>
+    <p class="wind-msg" id="wind-msg" role="status" hidden><span id="wind-msg-text"></span> <button class="linkbtn" id="wind-fix" type="button" hidden></button></p>
+  </section>
   </div>
 
   <section id="panel" aria-label="Course">
@@ -464,7 +529,7 @@ dialog::backdrop { background: rgba(5, 15, 25, .55); }
 
       <table id="leg-table">
         <caption class="sr">Legs</caption>
-        <thead><tr><th scope="col">Leg</th><th scope="col" class="num">Distance</th><th scope="col" class="num">Bearing</th></tr></thead>
+        <thead><tr><th scope="col">Leg</th><th scope="col" class="num">Distance</th><th scope="col" class="num">Bearing</th><th scope="col" class="num" id="wind-head" hidden>Wind</th></tr></thead>
         <tbody id="legs"></tbody>
       </table>
       <p class="note" id="line-hint">Tap the course line to add a point on it. Drag a point to move it; tap it to delete it.</p>
