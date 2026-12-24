@@ -277,6 +277,12 @@ async (page) => {
   R.windControlsOnScreen = (await inView('#wind-model')) && (await inView('#wind-hour')) && (await inView('.wind-day:nth-child(1)')) && (await reachable('#wind-model')) && (await noSideScroll());
   R.windLeg = (await page.$eval('#legs tr:first-child td.wnd', (c) => c.innerText.replace(/\s+/g, ' ').trim())) === '10 kn from ahead left';
   R.windCredit = (await page.textContent('.leaflet-control-attribution')).includes('Weather data by Open-Meteo.com') && (await page.textContent('.leaflet-control-attribution')).includes('PacIOOS');
+  // days: on a phone a week fits and part of the next day shows; on a wide screen all fit; each is a finger wide
+  const dayBoxes = () => page.evaluate(() => { const r = document.getElementById('wind-days').getBoundingClientRect(); const all = [...document.querySelectorAll('.wind-day')]; const b = all.map((d) => d.getBoundingClientRect()); return { n: b.length, whole: b.filter((d) => d.left >= r.left - 0.5 && d.right <= r.right + 0.5).length, part: b.some((d) => d.left < r.right - 8 && d.right > r.right + 1), small: b.some((d) => d.width < 44 || d.height < 44), cut: all.some((d) => [...d.children].some((c) => c.scrollWidth > d.clientWidth)) }; });
+  const d1 = await dayBoxes();
+  R.windDaysFit = !d1.small && !d1.cut && (vw >= 880 ? d1.whole === d1.n : d1.whole >= 6 && d1.part);
+  await page.click('.wind-day:nth-child(6)'); await page.waitForTimeout(900);
+  R.windDaysFollow = vw >= 880 || (await page.locator('.wind-day:nth-child(9)').evaluate((d) => d.getBoundingClientRect().right <= window.innerWidth));
   await page.click('.wind-day:nth-child(5)'); await page.waitForTimeout(800);
   R.windDay = (await page.getAttribute('.wind-day:nth-child(5)', 'aria-pressed')) === 'true' && (await page.textContent('#wind-model option')).includes('2 km');
   const f0 = forecasts;

@@ -5,7 +5,7 @@ import {
   createWindData, modelById, MODELS, autoModels, hoursOf, windAt, daySummary, localTime, dayName,
   compass, relative, band, nearest, thin, middle, inBox,
 } from "./wind.js";
-import { createWindFlow } from "./windflow.js";
+import { createWindFlow, COLOURS } from "./windflow.js";
 import { distance } from "./geo.js";
 
 const MOVE_WAIT_MS = 600;    // the map or the course has been still this long before a request
@@ -33,6 +33,13 @@ function arrowHtml(w) {
   const shape = kn(w.speed) === 0 ? '<circle cx="12" cy="12" r="4"/>' : '<path d="M12 1.5 19 11h-4.6v11.5H9.6V11H5z"/>';
   return `<div class="wind-arrow w${band(w.speed)}"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(w.dir + 180) % 360}deg)">${shape}</svg><span>${kn(w.speed)}</span></div>`;
 }
+
+// The colours a day goes through, from its lowest wind to its highest.
+function dayColours({ low, high }) {
+  const some = COLOURS.slice(band(low), band(high) + 1);
+  return some.length === 1 ? some[0] : `linear-gradient(90deg, ${some.join(", ")})`;
+}
+const calm = () => !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // map and L are Leaflet's; el holds the page's elements; points() is the course; mids() the middles
 // of its legs; onLegs() redraws the leg table.
@@ -125,6 +132,7 @@ export function createWindLayer({ map, L, el, points, mids, onLegs, data = creat
     el.windModel.value = mode;
   }
 
+  let dayInView = null;
   function showDays(list) {
     const names = [...new Set(list.map((h) => h.day))];
     while (el.windDays.children.length > names.length) el.windDays.lastElementChild.remove();
@@ -135,7 +143,7 @@ export function createWindLayer({ map, L, el, points, mids, onLegs, data = creat
         b = document.createElement("button");
         b.type = "button";
         b.className = "wind-day";
-        b.append(...["name", "speed", "from"].map((c) => Object.assign(document.createElement("span"), { className: `wd-${c}` })));
+        b.append(...["name", "speed", "from", "bar"].map((c) => Object.assign(document.createElement("span"), { className: `wd-${c}` })));
         b.addEventListener("click", () => {
           day = b.dataset.day;
           refresh();
@@ -144,10 +152,18 @@ export function createWindLayer({ map, L, el, points, mids, onLegs, data = creat
       }
       b.dataset.day = name;
       b.setAttribute("aria-pressed", name === day ? "true" : "false");
-      const range = sum ? (kn(sum.low) === kn(sum.high) ? `${kn(sum.low)} kn` : `${kn(sum.low)}\u2013${kn(sum.high)} kn`) : "";
+      const range = sum ? (kn(sum.low) === kn(sum.high) ? `${kn(sum.low)}` : `${kn(sum.low)}\u2013${kn(sum.high)}`) : "";
+      b.setAttribute("aria-label", sum ? `${dayName(name)}, ${range.replace("\u2013", " to ")} knots from ${compass(sum.dir)}` : dayName(name));
+      b.children[3].style.background = sum ? dayColours(sum) : "";
       [dayName(name), range, sum ? compass(sum.dir) : ""].forEach((text, k) => {
         if (b.children[k].textContent !== text) b.children[k].textContent = text;
       });
+      // a day chosen near the edge moves to the middle, so the days after it come into reach
+      if (name === day && dayInView !== day) {
+        dayInView = day;
+        const row = el.windDays;
+        row.scrollTo?.({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: calm() ? "auto" : "smooth" });
+      }
     });
   }
 

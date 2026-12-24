@@ -94,7 +94,7 @@ header {
   padding: calc(env(safe-area-inset-top, 0px) + var(--s2)) max(var(--gutter), env(safe-area-inset-right, 0px)) var(--s2) max(var(--gutter), env(safe-area-inset-left, 0px));
   background: var(--bar); color: var(--bar-ink);
 }
-.mark { width: 26px; height: 26px; flex: none; }
+.mark { width: 30px; height: 30px; flex: none; }
 .title {
   flex: 0 1 auto; min-width: 0; margin: 0 auto 0 0; padding: var(--s1) 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font: 700 var(--t-xl)/1.1 var(--display); letter-spacing: .01em; color: var(--bar-ink);
@@ -347,14 +347,19 @@ ol li { margin: var(--s1) 0; }
   background: var(--card); color: var(--ink); font: 700 var(--t-sm)/1.2 var(--body); text-overflow: ellipsis;
 }
 .wind-here { flex: 1 1 50%; min-width: 0; margin: 0; font-size: var(--t-sm); line-height: 1.25; color: var(--ink-2); }
-.wind-days { display: flex; gap: var(--s1); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 3px; margin: 0 -3px; }
+/* a week and a part of the next day fit a phone: the part shows that there are more; all 16 fit a wide screen */
+.wind-days { --day: 44px; position: relative; display: flex; gap: var(--s1); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 3px; margin: 0 -3px; }
 .wind-days::-webkit-scrollbar { display: none; }
 .wind-day {
-  flex: 0 0 auto; min-width: 82px; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-  padding: var(--s1) var(--s2); border: 1.5px solid var(--line); border-radius: var(--r-sm); background: var(--sunk);
-  font-size: var(--t-xs); line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums;
+  flex: 1 0 var(--day); max-width: 82px; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  padding: var(--s1) 0 0; border: 1.5px solid var(--line); border-radius: var(--r-sm); background: var(--sunk); overflow: hidden;
+  font-size: var(--t-xs); line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -.02em;
 }
-.wd-name { font-weight: 700; }
+/* widths where 44 px days would end level with the edge */
+@media (max-width: 379px) { .wind-days { --day: 47px; } }
+@media (min-width: 400px) and (max-width: 425px) { .wind-days { --day: 48px; } }
+.wd-name { font: 700 .9375rem/1.2 var(--display); letter-spacing: 0; }
+.wd-bar { align-self: stretch; height: 6px; margin-top: auto; }   /* the wind colours from the day's lowest to its highest */
 .wind-day[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--card); }
 .wind-time { flex: none; min-width: 6.6em; font: 700 var(--t-lg)/1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #wind-hour { flex: 1; min-width: 0; height: 40px; margin: 0; accent-color: var(--wp); }
@@ -442,7 +447,7 @@ dialog::backdrop { background: rgba(5, 15, 25, .55); }
 </svg>
 
 <header>
-  <svg class="mark" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="#f59a00" stroke="#f4f8fa" stroke-width="2"/><circle cx="13" cy="13" r="6" fill="none" stroke="#0f2a3d" stroke-width="2.5"/><circle cx="13" cy="13" r="2" fill="#0f2a3d"/></svg>
+  <svg class="mark" viewBox="22 22 456 456" aria-hidden="true"><circle cx="250.0" cy="250.0" r="226" fill="#fff"/><path fill="#f50" d="M250.0 24.0A226 226 0 0 1 464.9 180.2L400.3 201.2A158 158 0 0 0 250.0 92.0Z"/><circle cx="432.6" cy="190.7" r="34" fill="#f50"/><path fill="#a5f" d="M104.7 76.9A226 226 0 0 1 250.0 24.0L250.0 92.0A158 158 0 0 0 148.4 129.0Z"/><path fill="#50a" d="M95.9 84.7L114.0 69.5L157.1 122.2L156.2 138.2L140.2 136.3Z"/><path stroke="#000" stroke-width="9" d="M476.0 250.0L446.0 250.0M445.7 363.0L419.7 348.0M363.0 445.7L348.0 419.7M250.0 476.0L250.0 446.0M137.0 445.7L152.0 419.7M54.3 363.0L80.3 348.0M24.0 250.0L54.0 250.0M54.3 137.0L80.3 152.0"/><circle cx="432.6" cy="190.7" r="21" fill="#000"/><circle cx="432.6" cy="190.7" r="9" fill="#fff"/><path fill="#05f" d="M250 128 334 368 250 312 166 368Z"/></svg>
   <h1 class="title">Angular Nav courses</h1>
   <button class="hbtn" id="open-courses" type="button" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg><span class="label">Course</span><span class="sr"> menu</span></button>
 </header>

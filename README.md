@@ -81,7 +81,7 @@ closest in its newest forecasts, and the coarser ECMWF (9 km) from 1 to 5 days a
 hours ahead (bays, headlands), pick NBM.
 
 You can also pick a model: HRRR, RRFS and NBM (mainland USA), ECMWF, GFS and ICON (worldwide). The list
-shows only models with data at the place. Each day shows its lowest and highest wind from 06:00 to 18:00 at the
+shows only models with data at the place. Each day shows, in knots and in the colours of the arrows, its lowest and highest wind from 06:00 to 18:00 at the
 middle of the course (or of the map). Times are local to the place. PacIOOS has no gusts.
 
 The moving lines show the flow between the arrows: they go where the wind goes, faster in more wind. Lines and

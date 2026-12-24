@@ -107,8 +107,10 @@ test("every day shows its wind; a later day is past the finest model, so Auto mo
   const p = await open();
   await turnOn(p);
   assert.ok(days(p).length >= 15);
-  assert.match(days(p)[4].textContent, /12 knENE$/);
-  assert.match(days(p)[12].textContent, /20 knENE$/);
+  assert.match(days(p)[4].getAttribute("aria-label"), /^\w+ \d+, 12 knots from ENE$/);
+  assert.equal(days(p)[4].children[3].style.background, "#d6a400");   // the arrows' colour for 12 kn
+  assert.match(days(p)[4].textContent, /12ENE$/);
+  assert.match(days(p)[12].textContent, /20ENE$/);
   await days(p)[4].click();
   await settle();
   assert.equal(days(p)[4].getAttribute("aria-pressed"), "true");
