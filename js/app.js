@@ -7,6 +7,8 @@ import { insertOnLine, reversed } from "./edit.js";
 import { courseToHash, courseFromHash, courseFromText } from "./share.js";
 import { formatDistance, toUnit, unitLabel, DEFAULT_UNIT } from "./units.js";
 import { createSearch } from "./search.js";
+import { createWindLayer } from "./windlayer.js";
+import { middle } from "./wind.js";
 
 // GPX files over this size are refused: reading them could make a phone close the page.
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
@@ -29,6 +31,9 @@ const el = {
   scroll: $("scroll"), panel: $("panel"), fold: $("fold"), foldLabel: $("fold-label"), foldSummary: $("fold-summary"),
   pasteText: $("paste-text"), pasteMsg: $("paste-msg"),
   search: $("search"), searchForm: $("search-form"), searchPop: $("search-pop"), searchResults: $("search-results"),
+  wind: $("wind"), windToggle: $("wind-toggle"), windModel: $("wind-model"), windHere: $("wind-here"), windDays: $("wind-days"),
+  windHour: $("wind-hour"), windTime: $("wind-time"), windMsg: $("wind-msg"), windMsgText: $("wind-msg-text"), windFix: $("wind-fix"),
+  windHead: $("wind-head"),
   searchMsg: $("search-msg"), searchLive: $("search-live"), searchClear: $("search-clear"), locate: $("locate"),
 };
 
@@ -90,6 +95,15 @@ locateControl.onAdd = () => {
   return box;
 };
 locateControl.addTo(map);
+// The wind switch has the lower left corner: on a small map the right side has no room left.
+const windControl = L.control({ position: "bottomleft" });
+windControl.onAdd = () => {
+  const box = L.DomUtil.create("div", "leaflet-bar leaflet-control leaflet-control-wind");
+  box.appendChild(el.windToggle);
+  L.DomEvent.disableClickPropagation(box);
+  return box;
+};
+windControl.addTo(map);
 
 const legLine = L.polyline([], { color: "#0f2a3d", weight: 4, opacity: 0.9, interactive: false }).addTo(map);
 let lineIdx = [];    // which points the leg line runs through (skipped points are left out)
@@ -326,6 +340,30 @@ for (const u of ["km", "nm", "mi"]) {
   });
 }
 
+// ---------------------------------------------------------------- wind
+
+// Off until the user turns it on; it asks for no forecast before that.
+let legsNow = [];    // the legs on screen, from the last render
+const legEnds = (l) => [course.points[l.from], course.points[l.to]];
+const wind = createWindLayer({
+  map, L, el,
+  points: () => course.points,
+  mids: () => legsNow.map((l) => middle(...legEnds(l))),
+  onLegs: () => renderWind(),
+});
+
+// The wind column of the leg table.
+function renderWind() {
+  el.windHead.hidden = !wind.on;
+  legsNow.forEach((l, k) => {
+    const cell = el.legs.children[k].children[3];
+    cell.hidden = !wind.on;
+    const w = wind.legWind(...legEnds(l), l.bearing);
+    setText(cell.children[0], w ? `${w.speed} kn${w.gust === null ? "" : `, gusts ${w.gust}`}` : wind.on ? "\u2013" : "");
+    setText(cell.children[1], w ? `from ${w.side}` : "");
+  });
+}
+
 // ---------------------------------------------------------------- drawing
 
 function setText(node, text) {
@@ -345,7 +383,13 @@ function legRow() {
   dial.setAttribute("aria-hidden", "true");
   const deg = document.createElement("span");
   brg.append(dial, deg);
-  tr.append(leg, dist, brg);
+  const wnd = document.createElement("td");
+  wnd.className = "num wnd";
+  wnd.hidden = true;
+  const side = document.createElement("span");
+  side.className = "side";
+  wnd.append(document.createElement("span"), side);
+  tr.append(leg, dist, brg, wnd);
   return tr;
 }
 
@@ -402,6 +446,9 @@ function render() {
     dial.style.setProperty("--b", `${b}deg`);
   });
   while (el.legs.children.length > ls.length) el.legs.lastElementChild.remove();
+  legsNow = ls;
+  renderWind();
+  wind.courseChanged();
   const metres = ls.reduce((s, l) => s + l.metres, 0);
   setText(el.totalValue, toUnit(metres, unit).toFixed(2));
   setText(el.totalUnit, unitLabel(unit));

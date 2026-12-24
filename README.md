@@ -28,6 +28,9 @@ is waypoint 1.
   track is reduced to its corners. A file of more than 1,000 points (more than the setting can
   hold) is cut to the waypoints the watch would keep. Files up to 100 MB are read.
 - Over 64 waypoints, the page notes that the watch will skip some of them.
+- "Show wind" (on the map) shows the wind forecast, to help you place waypoints. Choose the model, the
+  day and the hour. Arrows point where the wind goes, with the speed in knots, and each leg shows
+  its wind and the side it comes from. See "Wind forecast" below.
 - "Copy for watch" copies the course as `lat,lon;lat,lon;...`. Paste it into the field's Course
   setting in the Connect IQ app.
 - "Share link" sends a link that opens the same course, for the rest of the group. The course
@@ -41,8 +44,9 @@ is waypoint 1.
   folded bar floats over the map's lower left corner.
 
 Nothing is saved: a course lasts only while the page is open, so copy it for the watch or share its
-link before you leave. Nothing is sent to a server except place searches (to Nominatim) and map
-tiles. The unit choice also lasts only while the page is open.
+link before you leave. Nothing is sent to a server except place searches (to Nominatim), map
+tiles and, while "Show wind" is on, forecast requests: positions on the map and the middles of the legs,
+rounded to about 1 km (to Open-Meteo, and in Hawaii also to PacIOOS). The unit choice also lasts only while the page is open.
 
 ## Share links
 
@@ -59,6 +63,27 @@ Searches run when you press Enter or the keyboard's search key (Nominatim's usag
 allow searching as you type). They need 3 characters, send at most one request a second and
 cancel a request whose answer is no longer wanted.
 
+## Wind forecast
+
+No forecast is requested until "Show wind" is on. It is a forecast, not a measurement: check the
+conditions before you paddle.
+
+"Auto" uses the finest model that holds the whole course and the middle of the map, for the chosen hour:
+
+- In Hawaii: the PacIOOS WRF models (O'ahu 1.7 km, about 2 days; Maui to O'ahu 2 km and all the main islands 6 km,
+  about 6 days), then Open-Meteo's best local model.
+- Elsewhere: Open-Meteo's best local model. In the mainland USA that is about 3 km or finer for the
+  first days; elsewhere it depends on the country, about 9 km where there is no local model.
+
+You can also pick a model: HRRR, RRFS and NBM (mainland USA), ECMWF, GFS and ICON (worldwide). The list
+shows only models with data at the place. Each day shows its lowest and highest wind from 06:00 to 18:00 at the
+middle of the course (or of the map). Times are local to the place. PacIOOS has no gusts.
+
+Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0) and
+[PacIOOS](https://www.pacioos.hawaii.edu/). Open-Meteo's free service is for non-commercial use and counts each
+position as a call (600 a minute, 10,000 a day), so the page asks for at most 100 at a time, waits until the map
+rests, and keeps the answers while it is open.
+
 ## Code and tests
 
 - `js/geo.js` - the waypoint rules, a port of `source/Course.mc` in the data field. Change both
@@ -66,13 +91,15 @@ cancel a request whose answer is no longer wanted.
 - `js/format.js` - the watch text, GPX import and the checks that stop a course going to the watch.
 - `js/share.js` - share links and pasted courses; `js/units.js` - distance units; `js/edit.js` - insert on a leg and
   reverse; `js/search.js` - place search requests.
+- `js/wind.js` - forecast models, requests and arithmetic; `js/windlayer.js` - the wind controls, arrows and leg wind.
 - `js/app.js` - the page.
 
 Run the tests with `npm test` (Node 20 or later). `test/app.test.mjs` runs `js/app.js` against a
 small fake of the page and Leaflet (`test/support/fake-page.mjs`); the other files test the modules.
 `test/ui.playwright.js` is for a real browser: serve this folder with `python3 -m http.server 8765`
 and run it with the Playwright MCP `browser_run_code_unsafe` tool at 390x844 and at 1280x800. It
-answers place searches with a stub, so it sends nothing to Nominatim.
+answers place searches and forecasts with stubs (`test/support/fake-wind.mjs`), so it sends nothing to those
+services.
 
 ## License
 

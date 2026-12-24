@@ -34,6 +34,20 @@ async (page) => {
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   });
 
+  // stand-ins for the forecasts (test/support/fake-wind.mjs); a second page runs that module,
+  // because this tool cannot import files
+  let forecasts = 0;
+  const helper = await page.context().newPage();
+  await helper.goto(URL + 'manifest.webmanifest');
+  const answerWind = (url) => helper.evaluate(async (u) => (await import('/test/support/fake-wind.mjs')).answerWind(u), url);
+  for (const host of ['https://api.open-meteo.com/**', 'https://pae-paha.pacioos.hawaii.edu/**']) {
+    await page.route(host, async (route) => {
+      forecasts++;
+      const a = await answerWind(route.request().url());
+      return route.fulfill({ status: a.status, contentType: a.type, headers: { 'Access-Control-Allow-Origin': '*' }, body: a.body });
+    });
+  }
+
   await page.goto(URL);
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.reload();
@@ -241,6 +255,46 @@ async (page) => {
   R.copyVisible = cb.y + cb.height <= vh && cb.x >= 0 && cb.x + cb.width <= vw;
   R.noSideScrollEnd = await noSideScroll();
 
+  // wind: nothing is asked for before Show wind; then arrows, days, hours and leg wind; off clears it
+  await page.goto('about:blank'); await page.goto(URL); await page.waitForTimeout(1000);
+  await load([[21.285, -157.84], [21.285, -157.805], [21.24, -157.77], [21.28, -157.73]]);
+  R.windQuietBefore = forecasts === 0;
+  const inView = async (sel) => { const w = await page.locator(sel).boundingBox(); return !!w && w.x >= 0 && w.y >= 0 && w.x + w.width <= vw + 0.5 && w.y + w.height <= vh + 0.5; };
+  // what a finger would hit in the middle of an element is that element
+  const reachable = (sel) => page.$eval(sel, (e) => { const r = e.getBoundingClientRect(); const h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!h && (e === h || e.contains(h)); });
+  const arrowsNow = () => page.$$eval('.wind-arrow', (a) => a.length);
+  R.windSwitchReachable = (await inView('#wind-toggle')) && (await reachable('#wind-toggle'));
+  await page.click('#wind-toggle'); await page.waitForTimeout(1200);
+  R.windOn = (await arrowsNow()) > 2 && (await page.getAttribute('#wind-toggle', 'aria-checked')) === 'true' && (await page.isVisible('#wind'))
+    && (await page.textContent('#wind-model option')).includes('1.7 km');
+  R.windSwitchStaysReachable = (await inView('#wind-toggle')) && (await reachable('#wind-toggle'));
+  R.windMapRoom = (await page.locator('#map').boundingBox()).height >= 200;
+  R.windControlsOnScreen = (await inView('#wind-model')) && (await inView('#wind-hour')) && (await inView('.wind-day:nth-child(1)')) && (await reachable('#wind-model')) && (await noSideScroll());
+  R.windLeg = (await page.$eval('#legs tr:first-child td.wnd', (c) => c.innerText.replace(/\s+/g, ' ').trim())) === '10 kn from ahead left';
+  R.windCredit = (await page.textContent('.leaflet-control-attribution')).includes('Weather data by Open-Meteo.com') && (await page.textContent('.leaflet-control-attribution')).includes('PacIOOS');
+  await page.click('.wind-day:nth-child(5)'); await page.waitForTimeout(800);
+  R.windDay = (await page.getAttribute('.wind-day:nth-child(5)', 'aria-pressed')) === 'true' && (await page.textContent('#wind-model option')).includes('2 km');
+  const f0 = forecasts;
+  const t0 = await page.textContent('#wind-time');
+  await page.focus('#wind-hour'); await page.keyboard.press('Home'); await page.waitForTimeout(400);
+  R.windHour = (await page.textContent('#wind-time')) !== t0 && (await page.textContent('#wind-time')).endsWith('00:00') && forecasts === f0;
+  await page.selectOption('#wind-model', 'ecmwf_ifs'); await page.waitForTimeout(800);
+  R.windModel = (await page.$eval('#legs tr:first-child td.wnd', (c) => c.innerText.replace(/\s+/g, ' ').trim())) === '20 kn, gusts 25 from ahead left';
+  R.windPanelNoSideScroll = await page.$eval('#scroll', (e) => e.scrollWidth <= e.clientWidth);
+  // a tap on an arrow still adds a point, and folding keeps the wind controls
+  const arrowAt = await page.$$eval('.wind-arrow', (all) => { const m = document.getElementById('map').getBoundingClientRect(); for (const a of all) { const r = a.getBoundingClientRect(); const x = r.x + r.width / 2; const y = r.y + 14; const h = document.elementFromPoint(x, y); if (x > m.x && y > m.y && y < m.bottom && h && h.id === 'map') return [x, y]; } return null; });
+  if (arrowAt) { await page.mouse.click(...arrowAt); await page.waitForTimeout(1200); }
+  R.windArrowTakesNoTaps = !!arrowAt && (await marks()) === 5;
+  await page.click('#fold'); await page.waitForTimeout(900);
+  R.windFolded = (await inView('#wind-hour')) && (await reachable('#wind-hour')) && (await inView('#wind-toggle')) && (await reachable('#wind-toggle')) && (await reachable('#fold'));
+  await page.click('#fold'); await page.waitForTimeout(300);
+  await page.click('#wind-toggle'); await page.waitForTimeout(300);
+  const f1 = forecasts;
+  await tap(0.5, 0.6); await page.waitForTimeout(1500);
+  R.windOff = (await arrowsNow()) === 0 && (await page.isHidden('#wind')) && (await page.isHidden('#wind-head')) && forecasts === f1;
+  R.windNothingStored = await page.evaluate(() => localStorage.length === 0 && sessionStorage.length === 0 && document.cookie === '');
+
+  await helper.close();
   R.all = Object.entries(R).filter(([k]) => k !== 'all').every(([, v]) => v === true);
   return R;
 }
