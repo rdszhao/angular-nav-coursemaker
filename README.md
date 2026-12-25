@@ -1,10 +1,10 @@
-# Angular Nav Courses
+# Angular Nav Coursemaker
 
 A phone web page for making courses for the [Angular Nav](https://github.com/rdszhao/angular-nav)
 data field for Garmin watches. The field's code, and a guide to reading its screen, are in that
 repository.
 
-Open it at https://rdszhao.github.io/angnav-courses/ and add it to your home screen.
+Open it at https://rdszhao.github.io/angular-nav-coursemaker/ and add it to your home screen.
 
 **Tap anywhere on the map to begin a course!** The page opens with an empty course; your first tap
 is waypoint 1.

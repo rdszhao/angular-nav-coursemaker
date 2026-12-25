@@ -1,1 +1,1 @@
-{"name":"angnav-courses","private":true,"type":"module","scripts":{"test":"node --test test/*.test.mjs"}}
+{"name":"angular-nav-coursemaker","private":true,"type":"module","scripts":{"test":"node --test test/*.test.mjs"}}

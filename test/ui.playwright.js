@@ -1,4 +1,4 @@
-// Browser checks for the course maker. Run with the Playwright MCP browser_run_code_unsafe tool
+// Browser checks for the coursemaker. Run with the Playwright MCP browser_run_code_unsafe tool
 // against 'python3 -m http.server 8765' in this folder, at a 390x844 viewport and again at 1280x800.
 // Place search is answered by a stub (page.route), so no request reaches Nominatim.
 async (page) => {
@@ -258,6 +258,7 @@ async (page) => {
   // wind: nothing is asked for before Show wind; then arrows, days, hours and leg wind; off clears it
   await page.goto('about:blank'); await page.goto(URL); await page.waitForTimeout(1000);
   await load([[21.285, -157.84], [21.285, -157.805], [21.24, -157.77], [21.28, -157.73]]);
+  R.titleWhole = await page.$eval('h1.title', (h) => h.textContent === 'Angular Nav Coursemaker' && h.scrollWidth <= h.clientWidth);
   R.windQuietBefore = forecasts === 0;
   const inView = async (sel) => { const w = await page.locator(sel).boundingBox(); return !!w && w.x >= 0 && w.y >= 0 && w.x + w.width <= vw + 0.5 && w.y + w.height <= vh + 0.5; };
   // what a finger would hit in the middle of an element is that element

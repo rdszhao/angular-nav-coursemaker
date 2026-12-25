@@ -197,7 +197,7 @@ export async function load({ leaflet = true, clipboard = "ok", execCommand = fal
       log.shared = data;
     };
   }
-  const location = { hash, pathname: "/angnav-courses/", search: "", origin: "https://example.test" };
+  const location = { hash, pathname: "/angular-nav-coursemaker/", search: "", origin: "https://example.test" };
   Object.defineProperty(location, "href", { get: () => `${location.origin}${location.pathname}${location.search}${location.hash}` });
   const history = {
     replaceState(state, title, url) {

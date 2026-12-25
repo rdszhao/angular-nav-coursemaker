@@ -429,7 +429,7 @@ test("share link copies a link that opens the same course", async (t) => {
   timers(t);
   const p = await loadCourse();
   await p.$("share").click();
-  assert.match(p.log.clipboard, /^https:\/\/example\.test\/angnav-courses\/#p=[A-Za-z0-9_-]+$/);
+  assert.match(p.log.clipboard, /^https:\/\/example\.test\/angular-nav-coursemaker\/#p=[A-Za-z0-9_-]+$/);
   assert.match(p.toast(), /Link copied/);
   const link = p.log.clipboard;
   const q = await load({ hash: link.slice(link.indexOf("#")) });
@@ -459,7 +459,7 @@ test("editing a course from a link drops the link from the address bar", async (
   assert.equal(q.log.replaced.length, 0);
   q.tap(21.3, -157.7);
   t.mock.timers.tick(300);
-  assert.equal(q.log.replaced.at(-1), "/angnav-courses/");
+  assert.equal(q.log.replaced.at(-1), "/angular-nav-coursemaker/");
 });
 
 test("a broken link opens an empty course and says why", async (t) => {
@@ -467,7 +467,7 @@ test("a broken link opens an empty course and says why", async (t) => {
   const p = await load({ hash: "#n=x&p=!!!" });
   assert.equal(p.markers().length, 0);
   assert.match(p.toast(), /broken/);
-  assert.equal(p.log.replaced.at(-1), "/angnav-courses/");
+  assert.equal(p.log.replaced.at(-1), "/angular-nav-coursemaker/");
 });
 
 test("a link opened while the page is open replaces the course", async (t) => {
@@ -554,7 +554,7 @@ test("toasts go away by themselves; warnings stay", async (t) => {
 test("courses have no name: the header has a title, not a name field", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.doesNotMatch(html, /id="name"/);
-  assert.match(html, /<h1 class="title">Angular Nav courses<\/h1>/);
+  assert.match(html, /<h1 class="title">Angular Nav Coursemaker<\/h1>/);
 });
 
 test("an older link with a name still opens its course", async (t) => {
@@ -681,5 +681,5 @@ test("pasting a course drops an older link from the address bar", async (t) => {
   const link = p.log.clipboard;
   const q = await load({ hash: link.slice(link.indexOf("#")) });
   await paste(q, "21.3,-157.8;21.4,-157.8");
-  assert.equal(q.log.replaced.at(-1), "/angnav-courses/");
+  assert.equal(q.log.replaced.at(-1), "/angular-nav-coursemaker/");
 });

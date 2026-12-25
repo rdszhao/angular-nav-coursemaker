@@ -1,6 +1,6 @@
 {
-  "name": "Angular Nav Courses",
-  "short_name": "Courses",
+  "name": "Angular Nav Coursemaker",
+  "short_name": "Coursemaker",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f6f8f9",
